@@ -1,0 +1,224 @@
+.activity-card {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e8eee9;
+  border-radius: 16px;
+  padding: 24px;
+  box-sizing: border-box;
+  color: #17251d;
+}
+
+.activity-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.activity-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #17251d;
+}
+
+.activity-header p {
+  margin: 5px 0 0;
+  color: #8a968e;
+  font-size: 13px;
+}
+
+.activity-count {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #f2f6f3;
+  color: #64776a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.activity-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.activity-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 0;
+  border-bottom: 1px solid #edf1ee;
+}
+
+.activity-item:first-child {
+  padding-top: 4px;
+}
+
+.activity-item:last-child {
+  border-bottom: none;
+  padding-bottom: 4px;
+}
+
+.activity-icon {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  font-size: 23px;
+  font-weight: 600;
+}
+
+.activity-icon.deposit {
+  background: #e9f5ed;
+  color: #28834b;
+}
+
+.activity-icon.withdraw {
+  background: #fff2e8;
+  color: #d17a36;
+}
+
+.activity-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.activity-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.activity-title strong {
+  font-size: 14px;
+  font-weight: 650;
+  color: #25372c;
+}
+
+.activity-demo-badge {
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #f0f1f2;
+  color: #7c8580;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.activity-date {
+  display: block;
+  margin-top: 5px;
+  color: #929d95;
+  font-size: 12px;
+}
+
+.activity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin-top: 8px;
+  color: #929d95;
+  font-size: 11px;
+}
+
+.activity-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.activity-amount strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.activity-amount strong.positive {
+  color: #27834a;
+}
+
+.activity-amount strong.negative {
+  color: #c47736;
+}
+
+.activity-amount > span:nth-child(2) {
+  color: #929d95;
+  font-size: 11px;
+}
+
+.activity-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  color: #6d9a7a;
+  font-size: 10px;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #48a66b;
+}
+
+.activity-footer {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #edf1ee;
+  color: #a0aaa3;
+  font-size: 11px;
+}
+
+.activity-empty {
+  padding: 35px 20px;
+  text-align: center;
+  color: #8a968e;
+  font-size: 13px;
+}
+
+.activity-empty-icon {
+  display: block;
+  margin-bottom: 12px;
+  color: #8aab94;
+  font-size: 30px;
+}
+
+.activity-empty strong {
+  display: block;
+  color: #35483b;
+  font-size: 14px;
+}
+
+.activity-empty p {
+  margin: 7px 0 0;
+}
+
+@media (max-width: 600px) {
+  .activity-card {
+    padding: 18px;
+  }
+
+  .activity-item {
+    gap: 10px;
+  }
+
+  .activity-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+  }
+
+  .activity-amount strong {
+    font-size: 13px;
+  }
+
+  .activity-meta {
+    flex-direction: column;
+    gap: 4px;
+  }
+}

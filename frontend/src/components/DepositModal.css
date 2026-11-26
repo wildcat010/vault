@@ -1,0 +1,402 @@
+/* ================================
+   Deposit Modal Overlay
+================================ */
+
+.deposit-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 999999;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+/* ================================
+   Modal Container
+================================ */
+
+.deposit-modal {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  margin: auto;
+  padding: 28px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  color: #183c27;
+}
+
+/* ================================
+   Header
+================================ */
+
+.deposit-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.deposit-header h2 {
+  margin: 0 0 7px;
+  color: #183c27;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.deposit-header p {
+  margin: 0;
+  color: #788378;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.deposit-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: #f3f6f3;
+  color: #536456;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.deposit-close:hover {
+  background: #e7eee7;
+}
+
+/* ================================
+   Available Balance
+================================ */
+
+.deposit-balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  background: #f5f8f5;
+  border: 1px solid #e8eee8;
+  border-radius: 9px;
+}
+
+.deposit-balance span {
+  color: #687568;
+  font-size: 13px;
+}
+
+.deposit-balance strong {
+  color: #183c27;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ================================
+   Amount Input
+================================ */
+
+.deposit-label {
+  display: block;
+  margin-bottom: 9px;
+  color: #354b38;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.deposit-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  box-sizing: border-box;
+  border: 1px solid #dce5dc;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+.deposit-input-wrapper:focus-within {
+  border-color: #315b3b;
+  box-shadow: 0 0 0 3px rgba(49, 91, 59, 0.08);
+}
+
+.deposit-input-wrapper input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #183c27;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.deposit-input-wrapper input::placeholder {
+  color: #b5beb5;
+}
+
+.deposit-input-wrapper input::-webkit-inner-spin-button,
+.deposit-input-wrapper input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.deposit-input-wrapper input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.deposit-input-wrapper span {
+  color: #687568;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ================================
+   Percentage Buttons
+================================ */
+
+.deposit-percent-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  margin-bottom: 22px;
+}
+
+.deposit-percent-button {
+  min-width: 0;
+  padding: 11px 6px;
+  border: 1px solid #dce5dc;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #315b3b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.deposit-percent-button:hover:not(:disabled) {
+  background: #f0f6f0;
+  border-color: #315b3b;
+}
+
+.deposit-percent-button.active {
+  background: #e8f1e9;
+  border-color: #315b3b;
+  color: #183c27;
+}
+
+.deposit-percent-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ================================
+   Selected Amount
+================================ */
+
+.deposit-estimate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  background: #f7faf7;
+  border-radius: 8px;
+}
+
+.deposit-estimate span {
+  color: #687568;
+  font-size: 13px;
+}
+
+.deposit-estimate strong {
+  color: #183c27;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ================================
+   Vault Information
+================================ */
+
+.deposit-info {
+  margin-bottom: 20px;
+  padding: 15px;
+  background: #f5f8f5;
+  border: 1px solid #e8eee8;
+  border-radius: 9px;
+}
+
+.deposit-info span {
+  display: block;
+  margin-bottom: 5px;
+  color: #788378;
+  font-size: 12px;
+}
+
+.deposit-info strong {
+  display: block;
+  color: #183c27;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.deposit-info p {
+  margin: 7px 0 0;
+  color: #899389;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ================================
+   Main Button
+================================ */
+
+.deposit-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 13px 18px;
+  border: none;
+  border-radius: 9px;
+  background: #245333;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.deposit-button:hover:not(:disabled) {
+  background: #193f26;
+}
+
+.deposit-button:disabled {
+  background: #aab8ac;
+  cursor: not-allowed;
+}
+
+/* ================================
+   Errors and Hints
+================================ */
+
+.deposit-error {
+  margin: 0 0 14px;
+  color: #c0392b;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.deposit-hint {
+  margin: 0 0 14px;
+  color: #47734f;
+  font-size: 12px;
+}
+
+/* ================================
+   Transaction Link
+================================ */
+
+.deposit-link {
+  display: inline-block;
+  margin: 16px 0 20px;
+  color: #315b3b;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.deposit-link:hover {
+  text-decoration: underline;
+}
+
+/* ================================
+   Success Screen
+================================ */
+
+.deposit-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: 12px;
+}
+
+.deposit-success-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: #e7f3e8;
+  color: #245333;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.deposit-success h2 {
+  margin: 0 0 10px;
+  color: #183c27;
+  font-size: 22px;
+}
+
+.deposit-success p {
+  margin: 0;
+  color: #788378;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ================================
+   Responsive
+================================ */
+
+@media (max-width: 520px) {
+  .deposit-overlay {
+    padding: 12px;
+  }
+
+  .deposit-modal {
+    max-width: 100%;
+    max-height: calc(100vh - 24px);
+    padding: 22px;
+    border-radius: 13px;
+  }
+
+  .deposit-header h2 {
+    font-size: 20px;
+  }
+
+  .deposit-input-wrapper input {
+    font-size: 20px;
+  }
+}

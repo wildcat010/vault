@@ -10,10 +10,13 @@ import { formatUnits } from "viem";
 import { vaultAbi } from "./contracts/vaultAbi";
 import { vtkAbi } from "./contracts/vtkAbi";
 import BuyVtkModal from "./components/BuyVtkModal";
+import RecentActivity from "./components/RecentActivity";
+import DepositModal from "./components/DepositModal";
 
 function App() {
   const [activeTab, setActiveTab] = useState("Overview");
   const [isBuyModalOpen, setIsBuyModalOpen] = useState(false);
+  const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
 
   const { address, isConnected } = useAccount();
 
@@ -37,6 +40,21 @@ function App() {
   } = useReadContract({
     address: deployments.VTK as `0x${string}`,
     abi: vtkAbi,
+    functionName: "balanceOf",
+    args: [address!],
+    query: {
+      enabled: isConnected && !!address,
+      refetchInterval: 10_000,
+    },
+  });
+
+  const {
+    data: balanceOfvVtk,
+    isPending: isPendingvVtk,
+    isError: isErrorvVtk,
+  } = useReadContract({
+    address: deployments.VaultProxy as `0x${string}`,
+    abi: vaultAbi,
     functionName: "balanceOf",
     args: [address!],
     query: {
@@ -98,7 +116,10 @@ function App() {
               </div>
 
               <div className="balance-actions">
-                <button className="btn-primary">
+                <button
+                  className="btn-primary"
+                  onClick={() => setIsDepositModalOpen(true)}
+                >
                   <span>＋</span> Deposit
                 </button>
                 <button className="btn-secondary">
@@ -136,18 +157,20 @@ function App() {
               <div className="stat-icon">◈</div>
             </div>
             <h3>
-              {isPendingVtk
-                ? "Loading..."
-                : isErrorVtk
-                  ? "Error"
-                  : Number(formatUnits(balanceOf ?? 0n, 18)).toLocaleString(
-                      "en-US",
-                      {
-                        minimumFractionDigits: 5,
-                        maximumFractionDigits: 5,
-                      },
-                    )}{" "}
-              <span>VTK</span>
+              {!isConnected
+                ? "Wallet Not Connected"
+                : isPendingVtk
+                  ? "Loading..."
+                  : isErrorVtk
+                    ? "Error"
+                    : Number(formatUnits(balanceOf ?? 0n, 18)).toLocaleString(
+                        "en-US",
+                        {
+                          minimumFractionDigits: 5,
+                          maximumFractionDigits: 5,
+                        },
+                      )}{" "}
+              {isConnected && <span>VTK</span>}
             </h3>
             <p>Available to deposit</p>
           </section>
@@ -158,52 +181,26 @@ function App() {
               <div className="stat-icon">▤</div>
             </div>
             <h3>
-              100.00 <span>vVTK</span>
+              {!isConnected
+                ? "Wallet Not Connected"
+                : isPendingvVtk
+                  ? "Loading..."
+                  : isErrorvVtk
+                    ? "Error"
+                    : Number(
+                        formatUnits(balanceOfvVtk ?? 0n, 18),
+                      ).toLocaleString("en-US", {
+                        minimumFractionDigits: 5,
+                        maximumFractionDigits: 5,
+                      })}{" "}
+              {isConnected && <span>vVTK</span>}
             </h3>
             <p>Your vault share balance</p>
           </section>
 
           <section className="activity-card">
             <div className="activity-heading">
-              <div>
-                <h3>Recent activity</h3>
-                <p>Your latest vault transactions</p>
-              </div>
-              <button
-                className="view-all"
-                onClick={() => setActiveTab("Activity")}
-              >
-                View all <span>→</span>
-              </button>
-            </div>
-
-            <div className="activity-list">
-              <div className="activity-row">
-                <div className="activity-type deposit-type">↓</div>
-                <div className="activity-details">
-                  <strong>Deposit</strong>
-                  <span>Nov 20, 2026 · Confirmed</span>
-                </div>
-                <div className="activity-amount positive">+100.00 VTK</div>
-              </div>
-
-              <div className="activity-row">
-                <div className="activity-type interest-type">↗</div>
-                <div className="activity-details">
-                  <strong>Interest earned</strong>
-                  <span>Nov 20, 2026 · Completed</span>
-                </div>
-                <div className="activity-amount positive">+3.00 VTK</div>
-              </div>
-
-              <div className="activity-row">
-                <div className="activity-type withdraw-type">↑</div>
-                <div className="activity-details">
-                  <strong>Withdrawal</strong>
-                  <span>Nov 18, 2026 · Confirmed</span>
-                </div>
-                <div className="activity-amount negative">−20.00 VTK</div>
-              </div>
+              <RecentActivity userAddress={address} />
             </div>
           </section>
 
@@ -226,6 +223,12 @@ function App() {
       </main>
       {isBuyModalOpen && (
         <BuyVtkModal onClose={() => setIsBuyModalOpen(false)} />
+      )}
+      {isDepositModalOpen && (
+        <DepositModal
+          userAddress={address}
+          onClose={() => setIsDepositModalOpen(false)}
+        />
       )}
     </div>
   );
