@@ -362,7 +362,7 @@ export default function DepositModal({
             )}
 
             <button
-              className="deposit-action-button"
+              className="deposit-button"
               disabled={!hasValidAmount || isProcessing || isBalancePending}
               onClick={needsApproval ? handleApprove : handleDeposit}
             >

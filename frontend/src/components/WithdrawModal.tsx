@@ -106,7 +106,7 @@ export default function WithdrawModal({
       <div className="withdraw-modal" onClick={(e) => e.stopPropagation()}>
         <div className="withdraw-modal-header">
           <div>
-            <h2>Withdraw VTK</h2>
+            <h2>Withdraw vVTK</h2>
             <p>Withdraw your funds from the vault</p>
           </div>
 
