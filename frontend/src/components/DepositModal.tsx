@@ -1,9 +1,5 @@
-import { useEffect, useState } from "react";
-import {
-  useReadContract,
-  useWriteContract,
-  useWaitForTransactionReceipt,
-} from "wagmi";
+import { useState } from "react";
+import { useReadContract, useWriteContract, usePublicClient } from "wagmi";
 import { formatUnits, parseUnits } from "viem";
 import deployments from "../../../contracts/broadcast/deployed-addresses.json";
 import "./DepositModal.css";
@@ -63,6 +59,30 @@ function cleanAmount(value: string) {
   return value.replace(/\.?0+$/, "");
 }
 
+function getErrorMessage(error: unknown) {
+  if (!error) return "";
+
+  const message = error instanceof Error ? error.message : String(error);
+
+  if (message.includes("User rejected")) {
+    return "Transaction rejected in your wallet.";
+  }
+
+  if (message.includes("insufficient funds")) {
+    return "Insufficient ETH to pay for gas.";
+  }
+
+  if (message.includes("ERC20InsufficientBalance")) {
+    return "You don't have enough VTK tokens.";
+  }
+
+  if (message.includes("ERC20InsufficientAllowance")) {
+    return "Token approval is insufficient. Please approve again.";
+  }
+
+  return message.split("\n")[0];
+}
+
 export default function DepositModal({
   userAddress,
   onClose,
@@ -72,14 +92,26 @@ export default function DepositModal({
     null,
   );
 
-  const { data: balance, isPending: isBalancePending } = useReadContract({
+  const [isApproving, setIsApproving] = useState(false);
+  const [isDepositing, setIsDepositing] = useState(false);
+  const [approvalConfirmedAmount, setApprovalConfirmedAmount] =
+    useState<bigint>(0n);
+
+  const [transactionError, setTransactionError] = useState("");
+  const [depositSuccess, setDepositSuccess] = useState(false);
+
+  const publicClient = usePublicClient();
+
+  const {
+    data: balance,
+    isPending: isBalancePending,
+    refetch: refetchBalance,
+  } = useReadContract({
     address: vtkAddress,
     abi: vtkAbi,
     functionName: "balanceOf",
     args: userAddress ? [userAddress] : undefined,
-    query: {
-      enabled: !!userAddress,
-    },
+    query: { enabled: !!userAddress },
   });
 
   const { data: allowance, refetch: refetchAllowance } = useReadContract({
@@ -87,141 +119,153 @@ export default function DepositModal({
     abi: vtkAbi,
     functionName: "allowance",
     args: userAddress ? [userAddress, vaultAddress] : undefined,
-    query: {
-      enabled: !!userAddress,
-    },
+    query: { enabled: !!userAddress },
   });
 
-  const {
-    writeContract: approve,
-    data: approveHash,
-    isPending: isApprovePending,
-    error: approveError,
-  } = useWriteContract();
+  const { writeContractAsync, isPending: isWalletPending } = useWriteContract();
 
-  const {
-    writeContract: deposit,
-    data: depositHash,
-    isPending: isDepositPending,
-    error: depositError,
-  } = useWriteContract();
+  const balanceFormatted = balance ? formatUnits(balance, 18) : "0";
 
-  const { isLoading: isApproveConfirming, isSuccess: isApproveSuccess } =
-    useWaitForTransactionReceipt({
-      hash: approveHash,
-    });
-
-  const { isLoading: isDepositConfirming, isSuccess: isDepositSuccess } =
-    useWaitForTransactionReceipt({
-      hash: depositHash,
-    });
-
-  useEffect(() => {
-    if (isApproveSuccess) {
-      refetchAllowance();
+  const parsedAmount = (() => {
+    try {
+      if (!amount || Number(amount) <= 0) return 0n;
+      return parseUnits(amount, 18);
+    } catch {
+      return 0n;
     }
-  }, [isApproveSuccess, refetchAllowance]);
-
-  let parsedAmount: bigint | undefined;
-
-  try {
-    if (amount.trim() !== "") {
-      parsedAmount = parseUnits(amount, 18);
-    }
-  } catch {
-    parsedAmount = undefined;
-  }
+  })();
 
   const hasValidAmount =
-    parsedAmount !== undefined &&
-    parsedAmount > 0n &&
-    balance !== undefined &&
-    parsedAmount <= balance;
+    parsedAmount > 0n && balance !== undefined && parsedAmount <= balance;
 
-  const needsApproval =
-    hasValidAmount && (allowance === undefined || allowance < parsedAmount);
+  const effectiveAllowance =
+    (allowance ?? 0n) > approvalConfirmedAmount
+      ? allowance!
+      : approvalConfirmedAmount;
 
-  const formattedBalance = balance ? formatUnits(balance, 18) : "0";
+  const needsApproval = hasValidAmount && effectiveAllowance < parsedAmount;
 
-  const selectPercentage = (percentage: number) => {
-    if (balance === undefined) return;
+  const isProcessing = isApproving || isDepositing || isWalletPending;
+
+  const isInsufficientBalance =
+    parsedAmount > 0n && balance !== undefined && parsedAmount > balance;
+
+  const canClose = !isProcessing;
+
+  const handleAmountChange = (value: string) => {
+    if (!/^\d*\.?\d*$/.test(value)) return;
+
+    setAmount(value);
+    setSelectedPercentage(null);
+    setTransactionError("");
+  };
+
+  const handlePercentage = (percentage: number) => {
+    if (!balance) {
+      setAmount("0");
+      return;
+    }
 
     const selectedAmount = (balance * BigInt(percentage)) / 100n;
 
     setAmount(cleanAmount(formatUnits(selectedAmount, 18)));
     setSelectedPercentage(percentage);
+    setTransactionError("");
   };
 
-  const handleAmountChange = (value: string) => {
-    setAmount(value);
-    setSelectedPercentage(null);
+  const handleApprove = async () => {
+    if (!userAddress || !hasValidAmount || !publicClient) return;
+
+    setTransactionError("");
+    setIsApproving(true);
+
+    try {
+      const hash = await writeContractAsync({
+        address: vtkAddress,
+        abi: vtkAbi,
+        functionName: "approve",
+        args: [vaultAddress, parsedAmount],
+      });
+
+      // Wait until approval is actually mined.
+      const receipt = await publicClient.waitForTransactionReceipt({
+        hash,
+      });
+
+      if (receipt.status !== "success") {
+        throw new Error("Approval transaction failed.");
+      }
+
+      // Keep the approved amount locally. This prevents a stale
+      // allowance query from making the button stay on Approve.
+      setApprovalConfirmedAmount(parsedAmount);
+
+      // Refresh the on-chain allowance after confirmation.
+      await refetchAllowance();
+    } catch (error) {
+      setTransactionError(getErrorMessage(error));
+    } finally {
+      setIsApproving(false);
+    }
   };
 
-  const handleApprove = () => {
-    if (!hasValidAmount || !userAddress || !parsedAmount) return;
+  const handleDeposit = async () => {
+    if (!userAddress || !hasValidAmount || !publicClient) return;
 
-    approve({
-      address: vtkAddress,
-      abi: vtkAbi,
-      functionName: "approve",
-      args: [vaultAddress, parsedAmount],
-    });
+    setTransactionError("");
+    setIsDepositing(true);
+
+    try {
+      // Refresh allowance before submitting the deposit.
+      const allowanceResult = await refetchAllowance();
+
+      const currentAllowance = allowanceResult.data ?? allowance ?? 0n;
+
+      const allowanceIsSufficient =
+        currentAllowance >= parsedAmount ||
+        approvalConfirmedAmount >= parsedAmount;
+
+      if (!allowanceIsSufficient) {
+        setTransactionError(
+          "Approval is not confirmed yet. Please approve again.",
+        );
+        return;
+      }
+
+      const hash = await writeContractAsync({
+        address: vaultAddress,
+        abi: vaultAbi,
+        functionName: "deposit",
+        args: [parsedAmount, userAddress],
+      });
+
+      const receipt = await publicClient.waitForTransactionReceipt({
+        hash,
+      });
+
+      if (receipt.status !== "success") {
+        throw new Error("Deposit transaction failed.");
+      }
+
+      setDepositSuccess(true);
+
+      await refetchBalance();
+      await refetchAllowance();
+    } catch (error) {
+      setTransactionError(getErrorMessage(error));
+    } finally {
+      setIsDepositing(false);
+    }
   };
 
-  const handleDeposit = () => {
-    if (!hasValidAmount || !userAddress || !parsedAmount) return;
-
-    deposit({
-      address: vaultAddress,
-      abi: vaultAbi,
-      functionName: "deposit",
-      args: [parsedAmount, userAddress],
-    });
+  const handleClose = () => {
+    if (canClose) {
+      onClose();
+    }
   };
-
-  const isProcessing =
-    isApprovePending ||
-    isApproveConfirming ||
-    isDepositPending ||
-    isDepositConfirming;
-
-  const transactionError = approveError || depositError;
-
-  if (isDepositSuccess) {
-    return (
-      <div className="deposit-overlay" onClick={onClose}>
-        <div
-          className="deposit-modal"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <div className="deposit-success">
-            <div className="deposit-success-icon">✓</div>
-            <h2>Deposit successful!</h2>
-            <p>
-              Your VTK has been deposited into the vault. You received vVTK
-              shares.
-            </p>
-
-            <a
-              className="deposit-link"
-              href={`https://sepolia.etherscan.io/tx/${depositHash}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              View transaction on Etherscan ↗
-            </a>
-
-            <button className="deposit-button" onClick={onClose}>
-              Done
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="deposit-overlay" onClick={onClose}>
+    <div className="deposit-overlay" onClick={handleClose}>
       <div
         className="deposit-modal"
         onClick={(event) => event.stopPropagation()}
@@ -229,107 +273,134 @@ export default function DepositModal({
         <div className="deposit-header">
           <div>
             <h2>Deposit VTK</h2>
-            <p>Deposit your VTK into the vault and receive vVTK.</p>
+            <p>Deposit your VTK into the Vault</p>
           </div>
 
-          <button className="deposit-close" onClick={onClose}>
+          <button
+            className="deposit-close"
+            onClick={handleClose}
+            disabled={!canClose}
+            aria-label="Close modal"
+          >
             ×
           </button>
         </div>
 
-        <div className="deposit-balance">
-          <span>Available balance</span>
-          <strong>
-            {isBalancePending
-              ? "Loading..."
-              : `${Number(formattedBalance).toLocaleString("en-US", {
-                  maximumFractionDigits: 6,
-                })} VTK`}
-          </strong>
-        </div>
+        {!depositSuccess ? (
+          <>
+            <div className="deposit-balance">
+              <span>Available balance</span>
+              <strong>
+                {isBalancePending
+                  ? "Loading..."
+                  : `${Number(balanceFormatted).toLocaleString("en-US", {
+                      maximumFractionDigits: 6,
+                    })} VTK`}
+              </strong>
+            </div>
 
-        <label className="deposit-label">Amount to deposit</label>
+            <div className="deposit-input-section">
+              <label htmlFor="deposit-amount">Amount to deposit</label>
 
-        <div className="deposit-input-wrapper">
-          <input
-            type="number"
-            min="0"
-            step="any"
-            placeholder="0.00"
-            value={amount}
-            onChange={(event) => handleAmountChange(event.target.value)}
-          />
-          <span>VTK</span>
-        </div>
+              <div className="deposit-input-wrapper">
+                <input
+                  id="deposit-amount"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  value={amount}
+                  onChange={(event) => handleAmountChange(event.target.value)}
+                  disabled={isProcessing}
+                />
 
-        <div className="deposit-percent-buttons">
-          {[25, 50, 75, 100].map((percentage) => (
+                <span className="deposit-token">VTK</span>
+              </div>
+
+              <div className="deposit-percent-buttons">
+                {[25, 50, 75, 100].map((percentage) => (
+                  <button
+                    key={percentage}
+                    type="button"
+                    className={`deposit-percent-button ${
+                      selectedPercentage === percentage ? "selected" : ""
+                    }`}
+                    onClick={() => handlePercentage(percentage)}
+                    disabled={!balance || isProcessing}
+                  >
+                    {percentage === 100 ? "MAX" : `${percentage}%`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {isInsufficientBalance && (
+              <div className="deposit-error">Insufficient VTK balance.</div>
+            )}
+
+            <div className="deposit-info">
+              <div className="deposit-info-row">
+                <span>You deposit</span>
+                <strong>
+                  {hasValidAmount
+                    ? `${formatUnits(parsedAmount, 18)} VTK`
+                    : "—"}
+                </strong>
+              </div>
+
+              <div className="deposit-info-row">
+                <span>Estimated shares</span>
+                <strong>
+                  {hasValidAmount
+                    ? `${formatUnits(parsedAmount, 18)} vVTK`
+                    : "—"}
+                </strong>
+              </div>
+            </div>
+
+            {transactionError && (
+              <div className="deposit-error">{transactionError}</div>
+            )}
+
             <button
-              key={percentage}
-              type="button"
-              className={`deposit-percent-button ${
-                selectedPercentage === percentage ? "active" : ""
-              }`}
-              disabled={!balance || balance === 0n || isProcessing}
-              onClick={() => selectPercentage(percentage)}
+              className="deposit-action-button"
+              disabled={!hasValidAmount || isProcessing || isBalancePending}
+              onClick={needsApproval ? handleApprove : handleDeposit}
             >
-              {percentage === 100 ? "MAX" : `${percentage}%`}
+              {isApproving
+                ? "Approving..."
+                : isDepositing
+                  ? "Depositing..."
+                  : isWalletPending
+                    ? "Confirm in wallet..."
+                    : needsApproval
+                      ? "Approve VTK"
+                      : "Deposit"}
             </button>
-          ))}
-        </div>
 
-        {amount && parsedAmount !== undefined && (
-          <div className="deposit-estimate">
-            <span>Selected amount</span>
-            <strong>
-              {Number(formatUnits(parsedAmount, 18)).toLocaleString("en-US", {
-                maximumFractionDigits: 6,
-              })}{" "}
-              VTK
-            </strong>
+            <p className="deposit-footnote">
+              {needsApproval
+                ? "You need to approve the Vault to spend your VTK first."
+                : "Your VTK will be deposited into the Vault in exchange for vVTK."}
+            </p>
+          </>
+        ) : (
+          <div className="deposit-success">
+            <div className="deposit-success-icon">✓</div>
+
+            <h3>Deposit successful!</h3>
+
+            <p>Your VTK has been deposited into the Vault.</p>
+
+            <div className="deposit-success-amount">
+              <span>Deposited</span>
+              <strong>{formatUnits(parsedAmount, 18)} VTK</strong>
+            </div>
+
+            <button className="deposit-action-button" onClick={onClose}>
+              Done
+            </button>
           </div>
         )}
-
-        {amount &&
-          parsedAmount !== undefined &&
-          balance !== undefined &&
-          parsedAmount > balance && (
-            <p className="deposit-error">Insufficient VTK balance.</p>
-          )}
-
-        <div className="deposit-info">
-          <span>You'll receive</span>
-          <strong>vVTK shares</strong>
-          <p>The exact number of shares is calculated by the vault.</p>
-        </div>
-
-        {isApproveSuccess && needsApproval && (
-          <p className="deposit-hint">
-            Approval confirmed. Updating allowance...
-          </p>
-        )}
-
-        {transactionError && (
-          <p className="deposit-error">{transactionError.message}</p>
-        )}
-
-        <button
-          className="deposit-button"
-          disabled={!hasValidAmount || isProcessing || isBalancePending}
-          onClick={needsApproval ? handleApprove : handleDeposit}
-        >
-          {isApprovePending
-            ? "Waiting for approval..."
-            : isApproveConfirming
-              ? "Confirming approval..."
-              : isDepositPending
-                ? "Waiting for deposit..."
-                : isDepositConfirming
-                  ? "Confirming deposit..."
-                  : needsApproval
-                    ? "Approve VTK"
-                    : "Deposit VTK"}
-        </button>
       </div>
     </div>
   );

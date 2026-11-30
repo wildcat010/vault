@@ -1,0 +1,238 @@
+.withdraw-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999999;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.withdraw-modal {
+  width: 100%;
+  max-width: 460px;
+  background: #ffffff;
+  color: #1a1a1a;
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+.withdraw-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.withdraw-modal-header h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.withdraw-modal-header p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: #777;
+}
+
+.withdraw-close {
+  border: none;
+  background: transparent;
+  font-size: 28px;
+  color: #777;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.withdraw-close:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.withdraw-balance {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #f5f7f5;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 24px;
+}
+
+.withdraw-balance span {
+  color: #777;
+  font-size: 13px;
+}
+
+.withdraw-balance strong {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.withdraw-input-section {
+  margin-bottom: 20px;
+}
+
+.withdraw-input-section label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.withdraw-input-wrapper {
+  display: flex;
+  align-items: center;
+  border: 1px solid #dfe3df;
+  border-radius: 12px;
+  padding: 0 14px;
+  height: 56px;
+}
+
+.withdraw-input-wrapper:focus-within {
+  border-color: #216e49;
+}
+
+.withdraw-input-wrapper input {
+  flex: 1;
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 20px;
+  color: #1a1a1a;
+}
+
+.withdraw-input-wrapper input::-webkit-inner-spin-button,
+.withdraw-input-wrapper input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.withdraw-input-wrapper input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+.withdraw-input-wrapper span {
+  font-weight: 600;
+  color: #555;
+}
+
+.withdraw-percentages {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.withdraw-percentages button {
+  border: 1px solid #dfe3df;
+  background: #fff;
+  border-radius: 8px;
+  padding: 10px 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #216e49;
+  transition: background 0.2s;
+}
+
+.withdraw-percentages button:hover {
+  background: #edf5ef;
+}
+
+.withdraw-percentages button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.withdraw-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f5f7f5;
+  padding: 16px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.withdraw-info span {
+  font-size: 14px;
+  color: #777;
+}
+
+.withdraw-info strong {
+  font-size: 16px;
+}
+
+.withdraw-error {
+  background: #fff0f0;
+  color: #c62828;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.withdraw-success {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #edf7ef;
+  padding: 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  color: #216e49;
+}
+
+.withdraw-success a {
+  color: #216e49;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.withdraw-success a:hover {
+  text-decoration: underline;
+}
+
+.withdraw-submit {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 12px;
+  background: #216e49;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.withdraw-submit:hover:not(:disabled) {
+  background: #185537;
+}
+
+.withdraw-submit:disabled {
+  background: #a8b8ad;
+  cursor: not-allowed;
+}
+
+.withdraw-footer {
+  text-align: center;
+  color: #888;
+  font-size: 12px;
+  margin: 16px 0 0;
+}
+
+@media (max-width: 480px) {
+  .withdraw-modal {
+    padding: 22px;
+  }
+}

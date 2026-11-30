@@ -12,11 +12,13 @@ import { vtkAbi } from "./contracts/vtkAbi";
 import BuyVtkModal from "./components/BuyVtkModal";
 import RecentActivity from "./components/RecentActivity";
 import DepositModal from "./components/DepositModal";
+import WithdrawModal from "./components/WithdrawModal";
 
 function App() {
   const [activeTab, setActiveTab] = useState("Overview");
   const [isBuyModalOpen, setIsBuyModalOpen] = useState(false);
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
+  const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
 
   const { address, isConnected } = useAccount();
 
@@ -97,7 +99,7 @@ function App() {
                           minimumFractionDigits: 5,
                           maximumFractionDigits: 5,
                         })}
-                  <span> VTK</span>
+                  <span> vVTK</span>
                 </h2>
               </div>
 
@@ -122,7 +124,10 @@ function App() {
                 >
                   <span>＋</span> Deposit
                 </button>
-                <button className="btn-secondary">
+                <button
+                  className="btn-secondary"
+                  onClick={() => setIsWithdrawModalOpen(true)}
+                >
                   <span>↗</span> Withdraw
                 </button>
               </div>
@@ -228,6 +233,12 @@ function App() {
         <DepositModal
           userAddress={address}
           onClose={() => setIsDepositModalOpen(false)}
+        />
+      )}
+      {isWithdrawModalOpen && address && (
+        <WithdrawModal
+          userAddress={address}
+          onClose={() => setIsWithdrawModalOpen(false)}
         />
       )}
     </div>
