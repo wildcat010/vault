@@ -15,7 +15,6 @@ import DepositModal from "./components/DepositModal";
 import WithdrawModal from "./components/WithdrawModal";
 
 function App() {
-  const [activeTab, setActiveTab] = useState("Overview");
   const [isBuyModalOpen, setIsBuyModalOpen] = useState(false);
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
